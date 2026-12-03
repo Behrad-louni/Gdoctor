@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "assets"
 LOGO_PATH = ASSETS / "logo.png"
 CSS_PATH = ASSETS / "style.css"
+BANNER_PATH = ASSETS / "home-banner.png"
+SPECIALIST_PATH = ASSETS / "specialist.png"
 ICON_PATHS = {
     "camera": ASSETS / "camera.png",
     "watering": ASSETS / "watering.png",
@@ -46,8 +48,18 @@ def inject_styles() -> None:
         except OSError:
             pass
     st.markdown(
-        "<style>.stApp{direction:rtl}.block-container{max-width:1180px}"
-        ".stMarkdown, label{text-align:right}</style>",
+        """<style>
+        html, body, .stApp, [data-testid="stAppViewContainer"],
+        [data-testid="stMain"] { background:#f7faf7 !important; color:#26372f !important; direction:rtl; }
+        [data-testid="stHeader"] { background:#ffffff !important; }
+        [data-testid="stSidebar"], [data-testid="stSidebarContent"] { background:#ffffff !important; }
+        [data-testid="stAppViewContainer"] > .main .block-container { max-width:1180px; padding:1rem 2rem 3rem; }
+        body, [class*="css"], button, input, textarea { font-family:Tahoma,Arial,sans-serif !important; }
+        .stMarkdown, label, p, .stCaption { text-align:right; }
+        [data-testid="stMetric"], [data-testid="stVerticalBlockBorderWrapper"] { background:#fff !important; border-radius:18px; }
+        .stButton > button, .stFormSubmitButton > button { background:#27804d !important; color:#fff !important; border-radius:12px; }
+        @media(max-width:760px) { [data-testid="stAppViewContainer"] > .main .block-container {padding:.7rem .8rem 2rem;} }
+        </style>""",
         unsafe_allow_html=True,
     )
 
@@ -63,18 +75,21 @@ def safe_text(value: object, fallback: str = "—") -> str:
 
 
 def show_brand_header() -> None:
-    left, right = st.columns([1, 5], vertical_alignment="center")
-    with left:
-        if LOGO_PATH.exists():
-            st.image(str(LOGO_PATH), width=112)
-        else:
-            st.markdown("<div class='fallback-logo'>🌿</div>", unsafe_allow_html=True)
-    with right:
-        st.markdown(
-            "<div class='brand-title'>پزشک گیاهان</div>"
-            "<div class='brand-subtitle'>گلخانهٔ کوچک تو، با مراقبت آگاهانه</div>",
-            unsafe_allow_html=True,
-        )
+    with st.container(key="brand-header"):
+        logo_col, brand_col, badge_col = st.columns([0.75, 4, 1.4], vertical_alignment="center")
+        with logo_col:
+            if LOGO_PATH.exists():
+                st.image(str(LOGO_PATH), width=82)
+            else:
+                st.markdown("<div class='fallback-logo'>🌿</div>", unsafe_allow_html=True)
+        with brand_col:
+            st.markdown(
+                "<div class='brand-title'>پزشک گیاهان</div>"
+                "<div class='brand-subtitle'>گلخانهٔ هوشمند خانگی · مراقبت آگاهانه</div>",
+                unsafe_allow_html=True,
+            )
+        with badge_col:
+            st.markdown("<div class='brand-badge'>🌱 نسخهٔ آموزشی</div>", unsafe_allow_html=True)
 
 
 def show_page_heading(title: str, icon_name: str | None = None) -> None:
@@ -102,14 +117,21 @@ def stat_card(label: str, value: object, note: str, icon: str) -> None:
 
 
 def render_home(plants: list[dict], stats: dict) -> None:
+    if BANNER_PATH.exists():
+        with st.container(key="home-banner"):
+            st.image(str(BANNER_PATH), width="stretch")
+    else:
+        st.markdown(
+            "<section class='hero-fallback'><span>پروژهٔ جشنوارهٔ جوان خوارزمی</span>"
+            "<h1>حالِ گیاهانت را بهتر بشناس 🌱</h1>"
+            "<p>گیاهانت را ثبت کن، نشانه‌ها را بررسی کن و روند مراقبت را دنبال کن.</p></section>",
+            unsafe_allow_html=True,
+        )
+
     st.markdown(
-        "<section class='hero'>"
-        "<div class='hero-eyebrow'>پروژهٔ جشنوارهٔ جوان خوارزمی · دست‌سازهٔ خلاقانه</div>"
-        "<h1>حالِ گیاهانت را بهتر بشناس 🌱</h1>"
-        "<p>گیاهانت را ثبت کن، نشانه‌هایشان را پایش کن و در صورت تمایل عکس برگ را هم برای بررسی رنگی کمکی بارگذاری کن.</p>"
-        "<div class='hero-note'>بررسی علائم بر پایهٔ پاسخ‌های کاربر و قواعد ساده انجام می‌شود. "
-        "این نسخه مدل آموزش‌دیده ندارد و علت یا بیماری را قطعی تشخیص نمی‌دهد.</div>"
-        "</section>",
+        "<div class='notice-strip'><span class='notice-icon'>✦</span> "
+        "در این نسخه، علت‌های احتمالی از روی نشانه‌هایی که وارد می‌کنی پیشنهاد می‌شوند؛ "
+        "مدل آموزش‌دیده و تشخیص قطعی بیماری در دسترس نیست.</div>",
         unsafe_allow_html=True,
     )
     st.markdown("<div class='section-heading'>نمای کلی گلخانه</div>", unsafe_allow_html=True)
@@ -131,24 +153,28 @@ def render_home(plants: list[dict], stats: dict) -> None:
     st.markdown("<div class='section-heading'>از کجا شروع کنیم؟</div>", unsafe_allow_html=True)
     actions = st.columns(3)
     action_items = [
-        ("افزودن گیاه", "نام و اطلاعات مراقبت را ثبت کن.", "گلخانهٔ من", "🪴"),
-        ("بررسی یک برگ", "نشانه‌ها و شرایط گیاه را ثبت کن.", "بررسی گیاه", "📷"),
-        ("دیدن سوابق", "تغییرات ثبت‌شده را مرور کن.", "سابقه و پایش", "🗓️"),
+        ("افزودن گیاه", "نام و اطلاعات مراقبت را ثبت کن.", "گلخانهٔ من", ICON_PATHS["leaf"], "🪴"),
+        ("بررسی یک برگ", "نشانه‌ها و شرایط گیاه را ثبت کن.", "بررسی گیاه", ICON_PATHS["camera"], "📷"),
+        ("دیدن سوابق", "تغییرات ثبت‌شده را مرور کن.", "سابقه و پایش", ICON_PATHS["history"], "🗓️"),
     ]
-    for col, (title, body, target, icon) in zip(actions, action_items):
+    for col, (title, body, target, icon_path, fallback_icon) in zip(actions, action_items):
         with col:
-            st.markdown(
-                f"<div class='action-card'><div class='action-icon'>{icon}</div>"
-                f"<b>{title}</b><p>{body}</p></div>",
-                unsafe_allow_html=True,
-            )
-            st.button(
-                f"رفتن به {title}",
-                key=f"home_go_{target}",
-                width="stretch",
-                on_click=navigate_to,
-                args=(target,),
-            )
+            with st.container(border=True):
+                if icon_path.exists():
+                    st.image(str(icon_path), width=70)
+                else:
+                    st.markdown(f"<div class='action-icon'>{fallback_icon}</div>", unsafe_allow_html=True)
+                st.markdown(
+                    f"<div class='action-title'>{title}</div><div class='action-copy'>{body}</div>",
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    f"رفتن به {title}",
+                    key=f"home_go_{target}",
+                    width="stretch",
+                    on_click=navigate_to,
+                    args=(target,),
+                )
 
     if plants:
         st.markdown("<div class='section-heading'>آخرین وضعیت گلخانه</div>", unsafe_allow_html=True)
@@ -156,16 +182,38 @@ def render_home(plants: list[dict], stats: dict) -> None:
         cols = st.columns(min(3, len(preview)))
         for col, plant in zip(cols, preview):
             with col:
-                st.markdown(f"**{safe_text(plant['name'])}** · {safe_text(plant['plant_type'])}")
-                st.caption(
-                    f"وضعیت: {safe_text(plant['latest_label'], 'هنوز بررسی نشده')}"
-                )
+                with st.container(border=True):
+                    st.markdown(f"**🌿 {safe_text(plant['name'])}**")
+                    st.caption(safe_text(plant['plant_type']))
+                    st.caption(
+                        f"وضعیت: {safe_text(plant['latest_label'], 'هنوز بررسی نشده')}"
+                    )
     else:
         st.info("هنوز گیاهی ثبت نشده است؛ از بخش «گلخانهٔ من» شروع کن.")
 
+    with st.container(key="expert-card"):
+        expert_image_col, expert_text_col = st.columns([1, 3], vertical_alignment="center")
+        with expert_image_col:
+            if SPECIALIST_PATH.exists():
+                st.image(str(SPECIALIST_PATH), width=190)
+        with expert_text_col:
+            st.markdown(
+                "<div class='expert-eyebrow'>راهنمای همراه</div>"
+                "<div class='expert-title'>نشانه‌ها را با دقت بررسی کن</div>"
+                "<div class='expert-copy'>پیش از آب‌دادن یا کوددهی، خاک و نیاز همان گیاه را بسنج. "
+                "اگر مشکل گسترش پیدا کرد، از کارشناس گیاه‌پزشکی کمک بگیر.</div>",
+                unsafe_allow_html=True,
+            )
+            st.button(
+                "رفتن به راهنمای مراقبت",
+                key="home_care_guide",
+                on_click=navigate_to,
+                args=("راهنمای مراقبت",),
+            )
+
 
 def render_greenhouse(plants: list[dict]) -> None:
-    show_page_heading("گلخانهٔ من 🪴", "leaf")
+    show_page_heading("گلخانهٔ من", "leaf")
     st.write("اطلاعات گیاه و نکته‌های مراقبتی آن را ثبت کن تا در بررسی‌های بعدی در دسترس باشد.")
     with st.form("add_plant_form", clear_on_submit=True):
         name = st.text_input("نامی که برای گیاه انتخاب می‌کنی", max_chars=80)
@@ -297,7 +345,7 @@ def render_analysis_result(
 
 
 def render_check(plants: list[dict]) -> None:
-    show_page_heading("بررسی گیاه 🔎", "camera")
+    show_page_heading("بررسی گیاه", "camera")
     st.info(
         "علت‌های احتمالی با توجه به نشانه‌ها و شرایطی که گزارش می‌کنی پیشنهاد می‌شوند. "
         "این نسخه مدل آموزش‌دیده ندارد و تشخیص قطعی بیماری نیست. عکس اختیاری است و فقط رنگ‌های کل تصویر را می‌سنجد."
@@ -438,7 +486,7 @@ def render_check(plants: list[dict]) -> None:
 
 
 def render_history(plants: list[dict]) -> None:
-    show_page_heading("سابقه و پایش 🗓️", "history")
+    show_page_heading("سابقه و پایش", "history")
     if not plants:
         st.info("برای شروع پایش، ابتدا گیاهی به گلخانه اضافه کن.")
         return
@@ -478,7 +526,7 @@ def render_history(plants: list[dict]) -> None:
 
 
 def render_statistics(plants: list[dict], checks: list[dict], stats: dict) -> None:
-    show_page_heading("آمار گلخانه 📊", "history")
+    show_page_heading("آمار گلخانه", "history")
     if not checks:
         st.info("هنوز دادهٔ بررسی‌ای وجود ندارد؛ بعد از ثبت اولین بررسی، نمودارها اینجا نمایش داده می‌شوند.")
         return
@@ -508,7 +556,7 @@ def render_statistics(plants: list[dict], checks: list[dict], stats: dict) -> No
 
 
 def render_care_guide() -> None:
-    show_page_heading("راهنمای مراقبت 🌼", "watering")
+    show_page_heading("راهنمای مراقبت", "watering")
     st.write("نیاز هر گیاه با نوع گیاه، فصل، اندازهٔ گلدان و شرایط خانه فرق دارد؛ این نکته‌ها عمومی‌اند.")
     sections = [
         (
@@ -549,6 +597,13 @@ def main() -> None:
         st.stop()
 
     show_brand_header()
+    if LOGO_PATH.exists():
+        st.sidebar.image(str(LOGO_PATH), width=86)
+    st.sidebar.markdown(
+        "<div class='sidebar-brand-title'>پزشک گیاهان</div>"
+        "<div class='sidebar-brand-copy'>مراقبت آگاهانه از گیاهان خانگی</div>",
+        unsafe_allow_html=True,
+    )
     st.sidebar.markdown("### مسیرهای برنامه")
     pages = ["خانه", "گلخانهٔ من", "بررسی گیاه", "سابقه و پایش", "آمار", "راهنمای مراقبت"]
     if st.session_state.get("active_page") not in pages:
@@ -572,7 +627,7 @@ def main() -> None:
         render_care_guide()
 
     st.markdown(
-        "<div class='app-footer'>پزشک گیاهان · همراه کوچک مراقبت از سبزی‌های خانه 🌱</div>",
+        "<div class='app-footer'>پزشک گیاهان · همراه کوچک مراقبت از گیاهان خانگی 🌱</div>",
         unsafe_allow_html=True,
     )
 
