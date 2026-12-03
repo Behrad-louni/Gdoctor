@@ -5,9 +5,9 @@ from pathlib import Path
 
 import streamlit as st
 
-from gdoctor.analysis import analyze_leaf_image
-from gdoctor.diagnosis import SYMPTOM_OPTIONS, assess_symptoms
-from gdoctor.storage import (
+from analysis import analyze_leaf_image
+from diagnosis import SYMPTOM_OPTIONS, assess_symptoms
+from storage import (
     add_check,
     add_plant,
     get_checks,
