@@ -19,15 +19,22 @@ from storage import (
 
 ROOT = Path(__file__).resolve().parent
 ASSETS = ROOT / "assets"
-LOGO_PATH = ASSETS / "logo.png"
-CSS_PATH = ASSETS / "style.css"
-BANNER_PATH = ASSETS / "home-banner.png"
-SPECIALIST_PATH = ASSETS / "specialist.png"
+
+
+def find_asset(*candidates: Path) -> Path:
+    """Use the packaged asset, or a familiar root-level file when supplied."""
+    return next((path for path in candidates if path.is_file()), candidates[0])
+
+
+LOGO_PATH = find_asset(ASSETS / "logo.png", ROOT / "لوگو.png")
+CSS_PATH = find_asset(ASSETS / "style.css", ROOT / "style.css")
+BANNER_PATH = find_asset(ASSETS / "home-banner.png", ROOT / "بنر فوتر سایت.png")
+SPECIALIST_PATH = find_asset(ASSETS / "specialist.png", ROOT / "فرد متخصص.png")
 ICON_PATHS = {
-    "camera": ASSETS / "camera.png",
-    "watering": ASSETS / "watering.png",
-    "leaf": ASSETS / "leaf-care.png",
-    "history": ASSETS / "history.png",
+    "camera": find_asset(ASSETS / "camera.png", ROOT / "آیکون 1.png"),
+    "watering": find_asset(ASSETS / "watering.png", ROOT / "آیکون 3.png"),
+    "leaf": find_asset(ASSETS / "leaf-care.png", ROOT / "آیکون 4.png"),
+    "history": find_asset(ASSETS / "history.png", ROOT / "ایکون 2.png"),
 }
 
 st.set_page_config(
@@ -39,29 +46,55 @@ st.set_page_config(
 
 
 def inject_styles() -> None:
-    """Load custom CSS if present; keep the app usable when assets are missing."""
-    if CSS_PATH.exists():
-        try:
+    """Load custom CSS and always enforce a readable light fallback theme."""
+    css = ""
+    try:
+        if CSS_PATH.is_file():
             css = CSS_PATH.read_text(encoding="utf-8")
-            st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
-            return
-        except OSError:
-            pass
-    st.markdown(
-        """<style>
-        html, body, .stApp, [data-testid="stAppViewContainer"],
-        [data-testid="stMain"] { background:#f7faf7 !important; color:#26372f !important; direction:rtl; }
-        [data-testid="stHeader"] { background:#ffffff !important; }
-        [data-testid="stSidebar"], [data-testid="stSidebarContent"] { background:#ffffff !important; }
-        [data-testid="stAppViewContainer"] > .main .block-container { max-width:1180px; padding:1rem 2rem 3rem; }
-        body, [class*="css"], button, input, textarea { font-family:Tahoma,Arial,sans-serif !important; }
-        .stMarkdown, label, p, .stCaption { text-align:right; }
-        [data-testid="stMetric"], [data-testid="stVerticalBlockBorderWrapper"] { background:#fff !important; border-radius:18px; }
-        .stButton > button, .stFormSubmitButton > button { background:#27804d !important; color:#fff !important; border-radius:12px; }
-        @media(max-width:760px) { [data-testid="stAppViewContainer"] > .main .block-container {padding:.7rem .8rem 2rem;} }
-        </style>""",
-        unsafe_allow_html=True,
-    )
+    except OSError:
+        css = ""
+
+    fallback_css = """
+    html, body, .stApp, [data-testid="stAppViewContainer"],
+    [data-testid="stMain"], [data-testid="stMainBlockContainer"] {
+      color-scheme: light !important; background:#f7faf7 !important;
+      color:#26372f !important; direction:rtl; font-family:Tahoma,Arial,sans-serif !important;
+    }
+    [data-testid="stHeader"], [data-testid="stSidebar"],
+    [data-testid="stSidebarContent"], [data-testid="stSidebar"] section {
+      background:#fff !important;
+    }
+    [data-testid="stSidebar"] *:not(svg):not(path),
+    .stMarkdown, [data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"],
+    [data-testid="stWidgetLabel"], [data-testid="stMetricLabel"], p, label {
+      color:#26372f !important; font-family:Tahoma,Arial,sans-serif !important; text-align:right;
+    }
+    h1, h2, h3, h4, h5, h6 { color:#173d2b !important; }
+    [data-testid="stHorizontalBlock"], [data-testid="stColumn"] { direction:rtl; }
+    [data-testid="stAppViewContainer"] > .main .block-container {
+      max-width:1160px; padding:1rem 2rem 3rem;
+    }
+    [data-testid="stMetric"], [data-testid="stVerticalBlockBorderWrapper"],
+    [data-testid="stExpander"], [data-testid="stForm"] {
+      background:#fff !important; border:1px solid #e3ece5 !important; border-radius:18px !important;
+    }
+    .stButton > button, .stFormSubmitButton > button {
+      background:#2b8050 !important; color:#fff !important; border-radius:12px !important;
+      font-family:Tahoma,Arial,sans-serif !important;
+    }
+    input, textarea, [data-baseweb="select"] > div {
+      color:#26372f !important; background:#fff !important; direction:rtl; text-align:right;
+    }
+    div[class*="st-key-home-banner"] img { width:100%; height:clamp(220px,34vw,430px); object-fit:cover; border-radius:18px; }
+    div[class*="st-key-expert-card"] img { border-radius:18px; }
+    @media(max-width:760px) {
+      [data-testid="stAppViewContainer"] > .main .block-container { padding:.7rem .8rem 2rem; }
+      [data-testid="stHorizontalBlock"] { flex-wrap:wrap !important; gap:.7rem; }
+      [data-testid="column"] { flex:1 1 100% !important; min-width:100% !important; }
+      div[class*="st-key-home-banner"] img { height:250px; }
+    }
+    """
+    st.markdown(f"<style>{css}\n{fallback_css}</style>", unsafe_allow_html=True)
 
 
 def navigate_to(page: str) -> None:
